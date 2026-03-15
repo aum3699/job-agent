@@ -2,6 +2,7 @@
 Views for Profile Manager Module
 Handles user profile, skills, education, experience management
 """
+import logging
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login
@@ -19,11 +20,15 @@ from .models import (
 )
 from portal_mgr.models import JobPortal, PortalCredential
 from job_finder.models import JobListing, SavedJob
+from job_finder.scraper import JobScraperService
 from auto_apply.models import JobApplication
+from auto_apply.services import verify_portal_credentials, VerificationStatus
 import requests
 from bs4 import BeautifulSoup
 import time
 import hashlib
+
+logger = logging.getLogger(__name__)
 
 
 def home(request):
@@ -488,7 +493,23 @@ def connect_portal(request):
             credential.set_password(password)
             credential.save()
             
-            messages.success(request, f"{portal.name} credentials saved! We'll verify and connect shortly.")
+            # Trigger verification in background (non-blocking for user)
+            # Verification will update status based on result
+            try:
+                result = verify_portal_credentials(credential.id)
+                
+                if result.status == VerificationStatus.VERIFIED:
+                    messages.success(request, f"{portal.name} connected and verified successfully!")
+                elif result.status == VerificationStatus.OTP_PENDING:
+                    messages.info(request, f"{portal.name} credentials saved. Please enter the verification code sent to your {portal.portal_type}.")
+                elif result.status == VerificationStatus.RATE_LIMITED:
+                    messages.warning(request, f"{portal.name} credentials saved. Verification will complete shortly - please check back in a minute.")
+                else:
+                    messages.warning(request, f"{portal.name} credentials saved but verification failed: {result.message}")
+            except Exception as e:
+                logger.error(f"Portal verification error: {e}")
+                messages.warning(request, f"{portal.name} credentials saved. Verification will be attempted automatically.")
+                
         except JobPortal.DoesNotExist:
             messages.error(request, "Invalid portal selected")
     
@@ -530,36 +551,34 @@ def scan_jobs(request):
             user=request.user, is_active=True, status='verified'
         ).select_related('portal')
         
-        # Simple job scraping using requests + BeautifulSoup
+        # Use new JobScraperService for scraping
+        scraper_service = JobScraperService()
+        
         for cred in credentials:
             portal = cred.portal
-            portal_jobs = []
             
-            if portal.portal_type == 'linkedin':
-                portal_jobs = scrape_linkedin_jobs(keywords, location)
-            elif portal.portal_type == 'naukri':
-                portal_jobs = scrape_naukri_jobs(keywords, location)
-            elif portal.portal_type == 'indeed':
-                portal_jobs = scrape_indeed_jobs(keywords, location)
-            
-            for job_data in portal_jobs:
-                # Save to database
-                url_hash = hashlib.sha256(job_data.get('url', '').encode()).hexdigest()[:64]
-                job, created = JobListing.objects.update_or_create(
-                    url_hash=url_hash,
-                    defaults={
-                        'title': job_data.get('title', ''),
-                        'company': job_data.get('company', ''),
-                        'location': job_data.get('location', ''),
-                        'description': job_data.get('description', ''),
-                        'apply_url': job_data.get('url', ''),
-                        'portal': portal,
-                        'status': 'active',
-                    }
+            # Scrape jobs using the new service
+            try:
+                scraped_jobs = scraper_service.scrape_portal(
+                    portal_type=portal.portal_type,
+                    keywords=keywords,
+                    location=location,
+                    user_credentials=cred,
+                    max_jobs=20
                 )
-                jobs_found.append(job)
+                jobs_found.extend(scraped_jobs)
+                logger.info(f"Scraped {len(scraped_jobs)} jobs from {portal.name}")
+            except Exception as e:
+                logger.error(f"Error scraping {portal.name}: {e}")
+                messages.warning(request, f"Error scraping {portal.name}. Please try again.")
         
-        messages.success(request, f"Found {len(jobs_found)} jobs!")
+        # Filter out fake jobs for the count
+        real_jobs = [j for j in jobs_found if not j.is_fake]
+        
+        if real_jobs:
+            messages.success(request, f"Found {len(real_jobs)} real jobs!")
+        else:
+            messages.info(request, "No new jobs found. Try different keywords or locations.")
         
         # Redirect to jobs listing
         return redirect('job_listings')
