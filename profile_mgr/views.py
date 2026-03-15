@@ -21,6 +21,7 @@ from .models import (
 from portal_mgr.models import JobPortal, PortalCredential
 from job_finder.models import JobListing, SavedJob
 from job_finder.scraper import JobScraperService
+from job_finder.ai_integration import AIJobMatcher, get_top_matching_jobs
 from auto_apply.models import JobApplication
 from auto_apply.services import verify_portal_credentials, VerificationStatus
 import requests

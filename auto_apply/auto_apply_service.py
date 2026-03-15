@@ -717,7 +717,20 @@ class AutoApplyService:
             )
     
     def generate_cover_letter(self, job: JobListing) -> str:
-        """Generate a cover letter for the job"""
+        """Generate a cover letter for the job using AI integration"""
+        # Use the new CoverLetterService for more personalized letters
+        try:
+            return self.cover_letter_service.generate_cover_letter(
+                user=self.user,
+                job=job
+            )
+        except Exception as e:
+            # Fallback to the original generator if service fails
+            logger.warning(f"CoverLetterService failed, using fallback: {e}")
+            return self._generate_cover_letter_fallback(job)
+    
+    def _generate_cover_letter_fallback(self, job: JobListing) -> str:
+        """Fallback cover letter generation"""
         # Determine template type based on experience
         if self.profile_data.years_of_experience < 1:
             template_type = 'fresher'
