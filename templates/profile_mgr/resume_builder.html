@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}Resume Builder - AI Job Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-10 mx-auto">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="bi bi-file-earmark-text"></i> Resume Builder</h4>
+                <a href="{% url 'download_resume' %}" class="btn btn-success">
+                    <i class="bi bi-download"></i> Download Resume
+                </a>
+            </div>
+            <div class="card-body" id="resume-preview">
+                <!-- Header -->
+                <div class="text-center mb-4">
+                    <h2>{{ profile.full_name|upper }}</h2>
+                    <p class="text-muted mb-1">{{ user.email }} | {{ profile.phone|default:"" }} | {{ profile.location|default:"" }}</p>
+                    {% if profile.headline %}
+                    <p class="fw-bold">{{ profile.headline }}</p>
+                    {% endif %}
+                </div>
+                
+                {% if profile.summary %}
+                <div class="mb-4">
+                    <h5 class="border-bottom pb-1">Summary</h5>
+                    <p>{{ profile.summary }}</p>
+                </div>
+                {% endif %}
+                
+                {% if skills %}
+                <div class="mb-4">
+                    <h5 class="border-bottom pb-1">Skills</h5>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for skill in skills %}
+                        <span class="badge bg-primary">{{ skill.name }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if experiences %}
+                <div class="mb-4">
+                    <h5 class="border-bottom pb-1">Work Experience</h5>
+                    {% for exp in experiences %}
+                    <div class="mb-3">
+                        <h6 class="mb-1">{{ exp.job_title }} at {{ exp.company_name }}</h6>
+                        <small class="text-muted">
+                            {{ exp.start_date|date:"M Y" }} - {% if exp.is_current %}Present{% else %}{{ exp.end_date|date:"M Y" }}{% endif %}
+                            {% if exp.location %} | {{ exp.location }}{% endif %}
+                        </small>
+                        {% if exp.description %}
+                        <p class="mt-1 mb-0">{{ exp.description }}</p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                {% if educations %}
+                <div class="mb-4">
+                    <h5 class="border-bottom pb-1">Education</h5>
+                    {% for edu in educations %}
+                    <div class="mb-2">
+                        <h6 class="mb-1">{{ edu.get_degree_display }} in {{ edu.field_of_study }}</h6>
+                        <small class="text-muted">
+                            {{ edu.institution }}
+                            {% if edu.grade %} | Grade: {{ edu.grade }}{% endif %}
+                            | {{ edu.start_date|date:"Y" }} - {% if edu.is_current %}Present{% else %}{{ edu.end_date|date:"Y" }}{% endif %}
+                        </small>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                {% if projects %}
+                <div class="mb-4">
+                    <h5 class="border-bottom pb-1">Projects</h5>
+                    {% for proj in projects %}
+                    <div class="mb-2">
+                        <h6 class="mb-1">{{ proj.name }}</h6>
+                        {% if proj.technologies_used %}
+                        <small class="text-muted">Technologies: {{ proj.technologies_used }}</small>
+                        {% endif %}
+                        <p class="mb-0">{{ proj.description|truncatechars:150 }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <div class="text-center mt-3">
+            <p class="text-muted">
+                <i class="bi bi-info-circle"></i> 
+                Add more details to your profile to improve your resume!
+            </p>
+            <a href="{% url 'profile_edit' %}" class="btn btn-outline-primary">Edit Profile</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

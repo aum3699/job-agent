@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Job Preferences - AI Job Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <h4 class="mb-0"><i class="bi bi-sliders"></i> Job Preferences</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Job Type</label>
+                            <select name="job_type" class="form-select">
+                                <option value="">Any</option>
+                                {% for value, label in job_types %}
+                                <option value="{{ value }}" {% if preferences.job_type == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Work Mode</label>
+                            <select name="work_mode" class="form-select">
+                                <option value="">Any</option>
+                                {% for value, label in work_modes %}
+                                <option value="{{ value }}" {% if preferences.work_mode == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Preferred Locations</label>
+                        <input type="text" name="preferred_locations" class="form-control" 
+                               value="{{ preferences.preferred_locations }}"
+                               placeholder="e.g. Bangalore, Remote, Mumbai">
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Expected Salary (Min)</label>
+                            <input type="number" name="expected_salary_min" class="form-control" 
+                                   value="{{ preferences.expected_salary_min }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Expected Salary (Max)</label>
+                            <input type="number" name="expected_salary_max" class="form-control" 
+                                   value="{{ preferences.expected_salary_max }}">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Currency</label>
+                        <select name="currency" class="form-select">
+                            <option value="USD" {% if preferences.currency == 'USD' %}selected{% endif %}>USD ($)</option>
+                            <option value="INR" {% if preferences.currency == 'INR' %}selected{% endif %}>INR (₹)</option>
+                            <option value="EUR" {% if preferences.currency == 'EUR' %}selected{% endif %}>EUR (€)</option>
+                            <option value="GBP" {% if preferences.currency == 'GBP' %}selected{% endif %}>GBP (£)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Keywords for Job Search</label>
+                        <textarea name="keywords" class="form-control" rows="2"
+                        placeholder="e.g. Python, Machine Learning, Data Science">{{ preferences.keywords }}</textarea>
+                        <small class="text-muted">Comma-separated keywords to search for</small>
+                    </div>
+                    
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" name="immediate_joining" 
+                               class="form-check-input" id="immediate_joining"
+                               {% if preferences.immediate_joining %}checked{% endif %}>
+                        <label class="form-check-label" for="immediate_joining">
+                            Available for immediate joining
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Save Preferences
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

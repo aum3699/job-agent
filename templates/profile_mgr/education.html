@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Education - AI Job Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <h4 class="mb-0"><i class="bi bi-mortarboard"></i> Education</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" class="mb-4 p-3 bg-light rounded">
+                    {% csrf_token %}
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <select name="degree" class="form-select" required>
+                                <option value="">Select Degree</option>
+                                {% for value, label in degrees %}
+                                <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="text" name="field_of_study" class="form-control" 
+                                   placeholder="Field of Study" required>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="text" name="institution" class="form-control" 
+                                   placeholder="Institution" required>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="date" name="start_date" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <input type="date" name="end_date" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <input type="text" name="grade" class="form-control" 
+                                   placeholder="Grade/GPA">
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input type="checkbox" name="is_current" class="form-check-input" id="is_current">
+                                <label class="form-check-label" for="is_current">Currently studying</label>
+                            </div>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <button type="submit" class="btn btn-primary">Add Education</button>
+                        </div>
+                    </div>
+                </form>
+                
+                {% if educations %}
+                {% for edu in educations %}
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h5>{{ edu.get_degree_display }} in {{ edu.field_of_study }}</h5>
+                                <p class="mb-1">{{ edu.institution }}</p>
+                                <small class="text-muted">
+                                    {{ edu.start_date|date:"Y" }} - {% if edu.is_current %}Present{% else %}{{ edu.end_date|date:"Y" }}{% endif %}
+                                    {% if edu.grade %} | Grade: {{ edu.grade }}{% endif %}
+                                </small>
+                            </div>
+                            <a href="{% url 'delete_education' edu.id %}" class="btn btn-danger btn-sm">Delete</a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <p class="text-muted text-center">No education added yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

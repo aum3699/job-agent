@@ -1,0 +1,25 @@
+# Django and web framework
+Django==6.0.3
+django-crispy-forms==2.6
+crispy-bootstrap4==2.6
+
+# Web scraping and automation
+selenium==4.41.0
+beautifulsoup4==4.14.3
+requests==2.32.5
+webdriver-manager==4.0.2
+
+# NLP and AI
+spacy==3.8.11
+en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+
+# Document processing
+python-docx==1.2.0
+pdfminer.six==20260107
+Pillow==12.1.1
+
+# Security
+cryptography==46.0.5
+
+# Utilities
+python-dateutil==2.9.0

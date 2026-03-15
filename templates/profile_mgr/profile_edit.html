@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Edit Profile - AI Job Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <h4 class="mb-0"><i class="bi bi-person-gear"></i> Edit Profile</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <h5 class="mb-3">Basic Information</h5>
+                    <div class="row mb-4">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">First Name</label>
+                            <input type="text" name="first_name" class="form-control" 
+                                   value="{{ user.first_name }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" name="last_name" class="form-control" 
+                                   value="{{ user.last_name }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" name="email" class="form-control" 
+                                   value="{{ user.email }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Phone</label>
+                            <input type="text" name="phone" class="form-control" 
+                                   value="{{ profile.phone }}">
+                        </div>
+                    </div>
+                    
+                    <h5 class="mb-3">Professional Information</h5>
+                    <div class="row mb-4">
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Headline</label>
+                            <input type="text" name="headline" class="form-control" 
+                                   value="{{ profile.headline }}"
+                                   placeholder="e.g. Python Developer | Machine Learning Enthusiast">
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Summary</label>
+                            <textarea name="summary" class="form-control" rows="4"
+                            placeholder="Tell us about yourself...">{{ profile.summary }}</textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Location</label>
+                            <input type="text" name="location" class="form-control" 
+                                   value="{{ profile.location }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Years of Experience</label>
+                            <input type="number" name="years_of_experience" class="form-control" 
+                                   value="{{ profile.years_of_experience }}">
+                        </div>
+                    </div>
+                    
+                    <h5 class="mb-3">Resume</h5>
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            {% if profile.resume %}
+                                <div class="alert alert-success">
+                                    <i class="bi bi-check-circle"></i> Resume uploaded: 
+                                    <strong>{{ profile.resume.name }}</strong>
+                                </div>
+                            {% else %}
+                                <div class="alert alert-warning">
+                                    <i class="bi bi-exclamation-triangle"></i> 
+                                    No resume uploaded yet.
+                                </div>
+                            {% endif %}
+                            <label class="form-label">Upload Resume</label>
+                            <input type="file" name="resume" class="form-control" 
+                                   accept=".pdf,.doc,.docx">
+                            <small class="text-muted">Accepted formats: PDF, DOC, DOCX</small>
+                        </div>
+                    </div>
+                    
+                    <h5 class="mb-3">Job Search Status</h5>
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input type="checkbox" name="is_active_search" 
+                                       class="form-check-input" id="is_active_search"
+                                       {% if profile.is_active_search %}checked{% endif %}>
+                                <label class="form-check-label" for="is_active_search">
+                                    I am actively looking for jobs
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg"></i> Save Changes
+                        </button>
+                        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}Scan Jobs - AI Job Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <h4 class="mb-0"><i class="bi bi-search"></i> Scan for Jobs</h4>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Search for jobs across all connected portals.</p>
+                
+                <form method="POST" action="{% url 'scan_jobs' %}">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Keywords</label>
+                            <input type="text" name="keywords" class="form-control" placeholder="e.g. Python Developer, Data Scientist">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Location</label>
+                            <input type="text" name="location" class="form-control" placeholder="e.g. Bangalore, Remote">
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-search"></i> Scan for Jobs
+                            </button>
+                            <a href="{% url 'job_listings' %}" class="btn btn-outline-secondary ms-2">
+                                View All Jobs
+                            </a>
+                        </div>
+                    </div>
+                </form>
+                
+                <div class="mt-4">
+                    <h5>How it works</h5>
+                    <ol>
+                        <li>Connect your job portal accounts (LinkedIn, Naukri, Indeed)</li>
+                        <li>Enter keywords and location to search</li>
+                        <li>We'll scan the portals for matching jobs</li>
+                        <li>View and apply to jobs directly from the dashboard</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

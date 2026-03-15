@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Connect Job Portals - AI Job Agent{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <h4 class="mb-0"><i class="bi bi-link-45deg"></i> Connect Job Portals</h4>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Connect your job portal accounts to enable automatic job search and application.</p>
+                
+                <!-- Add New Portal -->
+                <div class="mb-4">
+                    <h5>Connect a New Portal</h5>
+                    <form method="POST" action="{% url 'connect_portal' %}" class="row g-3">
+                        {% csrf_token %}
+                        <div class="col-md-4">
+                            <select name="portal_id" class="form-select" required>
+                                <option value="">Select Portal</option>
+                                {% for portal in available_portals %}
+                                <option value="{{ portal.id }}">{{ portal.name }}</option>
+                                {% empty %}
+                                <option value="linkedin">LinkedIn</option>
+                                <option value="naukri">Naukri</option>
+                                <option value="indeed">Indeed</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="text" name="username" class="form-control" placeholder="Email/Username" required>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="password" name="password" class="form-control" placeholder="Password" required>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">Connect</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <hr>
+                
+                <!-- Connected Portals -->
+                <h5>Connected Portals</h5>
+                {% if credentials %}
+                <div class="list-group">
+                    {% for cred in credentials %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>{{ cred.portal.name }}</strong>
+                            <br>
+                            <small class="text-muted">{{ cred.username }}</small>
+                        </div>
+                        <div>
+                            <span class="badge bg-{% if cred.status == 'verified' %}success{% else %}warning{% endif %}">
+                                {{ cred.status }}
+                            </span>
+                            <a href="{% url 'disconnect_portal' cred.id %}" class="btn btn-sm btn-outline-danger ms-2">
+                                Disconnect
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> No portals connected yet. Connect at least one portal to start applying to jobs automatically.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
