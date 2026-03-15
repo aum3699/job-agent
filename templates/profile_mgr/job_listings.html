@@ -14,7 +14,87 @@
             </div>
         </div>
         
-        {% if jobs %}
+        {% if job_matches %}
+        <div class="row">
+            {% for job_match in job_matches %}
+            <div class="col-md-6 mb-3">
+                <div class="card border-0 shadow-sm h-100 {% if job_match.recommendation == 'apply' %}border-success{% elif job_match.recommendation == 'skip' %}border-warning{% endif %}">
+                    <div class="card-body">
+                        <!-- AI Match Score Badge -->
+                        <div class="mb-2">
+                            <span class="badge {% if job_match.match_score >= 70 %}bg-success{% elif job_match.match_score >= 50 %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                <i class="bi bi-percent"></i> {{ job_match.match_score|floatformat:0 }}% Match
+                            </span>
+                            <span class="badge {% if job_match.recommendation == 'apply' %}bg-success{% elif job_match.recommendation == 'consider' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                                {% if job_match.recommendation == 'apply' %}
+                                <i class="bi bi-check-circle"></i> Recommended
+                                {% elif job_match.recommendation == 'consider' %}
+                                <i class="bi bi-question-circle"></i> Consider
+                                {% else %}
+                                <i class="bi bi-x-circle"></i> Skip
+                                {% endif %}
+                            </span>
+                        </div>
+                        
+                        <h5 class="card-title">{{ job_match.job.title }}</h5>
+                        <h6 class="card-subtitle mb-2 text-muted">
+                            <i class="bi bi-building"></i> {{ job_match.job.company }}
+                        </h6>
+                        <p class="card-text">
+                            <small>
+                                <i class="bi bi-geo-alt"></i> {{ job_match.job.location|default:"Remote" }}<br>
+                                {% if job_match.job.portal %}
+                                <i class="bi bi-link-45deg"></i> {{ job_match.job.portal.name }}
+                                {% endif %}
+                            </small>
+                        </p>
+                        
+                        <!-- Skills Match -->
+                        {% if job_match.matched_skills %}
+                        <p class="card-text small">
+                            <strong><i class="bi bi-check2-all"></i> Matching Skills:</strong><br>
+                            {% for skill in job_match.matched_skills|slice:":5" %}
+                            <span class="badge bg-success-subtle text-success">{{ skill }}</span>
+                            {% endfor %}
+                        </p>
+                        {% endif %}
+                        
+                        <!-- Missing Skills -->
+                        {% if job_match.missing_skills %}
+                        <p class="card-text small">
+                            <strong><i class="bi bi-x-circle"></i> Missing Skills:</strong><br>
+                            {% for skill in job_match.missing_skills|slice:":5" %}
+                            <span class="badge bg-danger-subtle text-danger">{{ skill }}</span>
+                            {% endfor %}
+                            {% if job_match.missing_skills|length > 5 %}
+                            <span class="badge bg-secondary">+{{ job_match.missing_skills|length|add:"-5" }} more</span>
+                            {% endif %}
+                        </p>
+                        {% endif %}
+                        
+                        {% if job_match.job.description %}
+                        <p class="card-text small">{{ job_match.job.description|truncatewords:20 }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer bg-white border-top-0">
+                        <div class="d-flex justify-content-between">
+                            {% if job_match.job.id in saved_job_ids %}
+                            <span class="text-success"><i class="bi bi-bookmark-check"></i> Saved</span>
+                            {% else %}
+                            <a href="{% url 'save_job' job_match.job.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-bookmark"></i> Save
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'apply_to_job' job_match.job.id %}" class="btn btn-sm btn-success">
+                                <i class="bi bi-send"></i> Apply
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% elif jobs %}
         <div class="row">
             {% for job in jobs %}
             <div class="col-md-6 mb-3">

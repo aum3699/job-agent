@@ -167,6 +167,62 @@
             </div>
         </div>
         
+        <!-- Top Matching Jobs -->
+        {% if top_matching_jobs %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-stars text-warning"></i> Top Matching Jobs</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Match</th>
+                                <th>Job</th>
+                                <th>Company</th>
+                                <th>Skills Match</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for job_match in top_matching_jobs %}
+                            <tr>
+                                <td>
+                                    <span class="badge bg-{% if job_match.match_score >= 70 %}success{% elif job_match.match_score >= 50 %}warning text-dark{% else %}secondary{% endif %}">
+                                        {{ job_match.match_score|floatformat:0 }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'apply_to_job' job_match.job.id %}" class="text-decoration-none">
+                                        {{ job_match.job.title|truncatechars:30 }}
+                                    </a>
+                                </td>
+                                <td>{{ job_match.job.company }}</td>
+                                <td>
+                                    {% for skill in job_match.matched_skills|slice:":3" %}
+                                    <span class="badge bg-success-subtle text-success">{{ skill }}</span>
+                                    {% endfor %}
+                                    {% if job_match.missing_skills %}
+                                    <small class="text-muted d-block">
+                                        <i class="bi bi-x-circle"></i> Missing: {{ job_match.missing_skills|join:", "|truncatechars:30 }}
+                                    </small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'apply_to_job' job_match.job.id %}" class="btn btn-sm btn-success">
+                                        <i class="bi bi-send"></i> Apply
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
         <!-- Recent Applications -->
         <div class="card border-0 shadow-sm">
             <div class="card-header bg-white">

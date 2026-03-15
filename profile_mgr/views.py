@@ -93,6 +93,9 @@ def dashboard(request):
     # Get saved jobs count
     saved_jobs_count = SavedJob.objects.filter(user=request.user).count()
     
+    # Get top matching jobs using AI
+    top_matching_jobs = get_top_matching_jobs(request.user, limit=5)
+    
     # Get recent jobs
     recent_jobs = JobListing.objects.filter(status='active')[:5]
     
@@ -102,6 +105,7 @@ def dashboard(request):
         'recent_applications': recent_applications,
         'saved_jobs_count': saved_jobs_count,
         'recent_jobs': recent_jobs,
+        'top_matching_jobs': top_matching_jobs,
     }
     
     return render(request, 'profile_mgr/dashboard.html', context)
@@ -727,7 +731,7 @@ def scrape_indeed_jobs(keywords, location):
 
 @login_required
 def job_listings(request):
-    """Show all available job listings"""
+    """Show all available job listings with AI match scores"""
     jobs = JobListing.objects.filter(
         status='active', is_fake=False
     ).select_related('portal').order_by('-scraped_at')[:50]
@@ -737,8 +741,30 @@ def job_listings(request):
         user=request.user
     ).values_list('job_id', flat=True)
     
+    # Calculate match scores for each job
+    matcher = AIJobMatcher(request.user)
+    job_matches = []
+    
+    for job in jobs:
+        match_info = matcher.calculate_job_match(job)
+        recommendation = 'apply' if match_info['match_score'] >= 70 else (
+            'consider' if match_info['match_score'] >= 50 else 'skip'
+        )
+        job_matches.append({
+            'job': job,
+            'match_score': match_info['match_score'],
+            'matched_skills': match_info['matched_skills'],
+            'missing_skills': match_info['missing_skills'],
+            'recommended_skills': match_info['recommended_skills'],
+            'recommendation': recommendation
+        })
+    
+    # Sort by match score
+    job_matches.sort(key=lambda x: x['match_score'], reverse=True)
+    
     context = {
         'jobs': jobs,
+        'job_matches': job_matches,
         'saved_job_ids': list(saved_job_ids),
     }
     return render(request, 'profile_mgr/job_listings.html', context)

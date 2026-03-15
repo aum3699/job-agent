@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'job_finder',
     'auto_apply',
     'portal_mgr',
+    'agent',
 ]
 
 MIDDLEWARE = [
