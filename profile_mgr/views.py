@@ -789,7 +789,9 @@ def apply_to_job(request, job_id):
 
 @login_required
 def auto_apply_jobs(request):
-    """Automatically apply to matching jobs"""
+    """Automatically apply to matching jobs using real Selenium automation"""
+    from auto_apply.auto_apply_service import AutoApplyService
+    
     # Get user's profile and preferences
     profile = request.user.profile
     
@@ -799,30 +801,39 @@ def auto_apply_jobs(request):
     
     # Get active credentials
     credentials = PortalCredential.objects.filter(
-        user=request.user, is_active=True
+        user=request.user, is_active=True, status='verified'
     ).select_related('portal')
     
     if not credentials:
-        messages.error(request, "Please connect at least one job portal first!")
+        messages.error(request, "Please connect and verify at least one job portal first!")
         return redirect('portal_connections')
     
-    # Find matching jobs (not yet applied)
-    matching_jobs = JobListing.objects.filter(
-        status='active', is_fake=False
-    ).exclude(
-        applications__user=request.user
-    )[:10]
+    # Get max applications from request or use default
+    max_applications = int(request.GET.get('max', 10))
+    max_applications = min(max(max_applications, 1), 20)  # Limit between 1 and 20
     
-    applied_count = 0
-    for job in matching_jobs:
-        # Create application
-        application = JobApplication.objects.create(
-            user=request.user,
-            job=job,
-            status='applied',
-            applied_at=timezone.now()
-        )
-        applied_count += 1
+    # Run auto-apply
+    try:
+        service = AutoApplyService(request.user)
+        result = service.auto_apply_jobs(max_applications=max_applications)
+        
+        if result['success']:
+            applied = result['applied']
+            failed = result['failed']
+            
+            if applied > 0:
+                messages.success(request, f"Successfully applied to {applied} jobs!")
+            else:
+                messages.info(request, result.get('message', 'No applications were submitted.'))
+            
+            # Add failed count info
+            if failed > 0:
+                messages.warning(request, f"{failed} applications failed. Some jobs may require manual application.")
+        else:
+            messages.error(request, result.get('message', 'Auto-apply failed'))
+            
+    except Exception as e:
+        logger.error(f"Auto-apply error: {e}")
+        messages.error(request, f"An error occurred during auto-apply: {str(e)}")
     
-    messages.success(request, f"Auto-applied to {applied_count} jobs!")
     return redirect('dashboard')
