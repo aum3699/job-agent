@@ -130,6 +130,96 @@
             </div>
         </div>
         
+        <!-- AI Agent Section -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-robot text-primary"></i> AI Job Search Agent</h5>
+                <span id="agent-status-badge" class="badge bg-{% if agent_status.status == 'idle' %}secondary{% elif agent_status.status == 'searching' or agent_status.status == 'applying' %}info{% elif agent_status.status == 'paused' %}warning{% else %}success{% endif %}">
+                    {{ agent_status.status|default:'idle'|title }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <i class="bi bi-play-circle fs-4 text-success"></i>
+                                    </div>
+                                    <div>
+                                        <small class="text-muted d-block">Total Runs</small>
+                                        <strong>{{ agent_status.total_runs|default:0 }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <i class="bi bi-send fs-4 text-primary"></i>
+                                    </div>
+                                    <div>
+                                        <small class="text-muted d-block">Applications</small>
+                                        <strong>{{ agent_status.total_applications|default:0 }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <i class="bi bi-lightning fs-4 text-warning"></i>
+                                    </div>
+                                    <div>
+                                        <small class="text-muted d-block">Current Streak</small>
+                                        <strong>{{ agent_status.current_streak|default:0 }} days</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3">
+                                        <i class="bi bi-clock-history fs-4 text-info"></i>
+                                    </div>
+                                    <div>
+                                        <small class="text-muted d-block">Today</small>
+                                        <strong>{{ agent_status.applications_today|default:0 }} applications</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="btn-group-vertical gap-2">
+                            <button id="btn-start-agent" class="btn btn-success" onclick="startAgent()">
+                                <i class="bi bi-play-fill"></i> Start Agent
+                            </button>
+                            <button id="btn-run-now" class="btn btn-primary" onclick="runAgentNow()">
+                                <i class="bi bi-rocket-takeoff"></i> Run Now
+                            </button>
+                            <button id="btn-stop-agent" class="btn btn-danger" onclick="stopAgent()" style="display:none;">
+                                <i class="bi bi-stop-fill"></i> Stop Agent
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Agent Configuration Link -->
+                <hr>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <small class="text-muted">
+                            <i class="bi bi-gear"></i> 
+                            Keywords: <strong>{{ agent_status.keywords|default:'Not configured'|truncatechars:30 }}</strong>
+                            | Schedule: <strong>{{ agent_status.schedule|default:'manual'|title }}</strong>
+                        </small>
+                    </div>
+                    <a href="#" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#agentConfigModal">
+                        <i class="bi bi-sliders"></i> Configure
+                    </a>
+                </div>
+            </div>
+        </div>
+        
         <!-- Quick Actions -->
         <div class="row g-3 mb-4">
             <div class="col-md-4">
@@ -283,4 +373,156 @@
         box-shadow: 0 10px 20px rgba(0,0,0,0.1);
     }
 </style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Agent Control Functions
+function startAgent() {
+    fetch('/agent/start/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('Agent started successfully', 'success');
+            updateAgentStatus();
+        } else {
+            showAlert(data.message || 'Failed to start agent', 'danger');
+        }
+    })
+    .catch(error => {
+        showAlert('Error starting agent: ' + error, 'danger');
+    });
+}
+
+function stopAgent() {
+    fetch('/agent/stop/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('Agent stopped', 'info');
+            updateAgentStatus();
+        } else {
+            showAlert(data.message || 'Failed to stop agent', 'danger');
+        }
+    })
+    .catch(error => {
+        showAlert('Error stopping agent: ' + error, 'danger');
+    });
+}
+
+function runAgentNow() {
+    const btn = document.getElementById('btn-run-now');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Running...';
+    
+    showAlert('Agent is running job search...', 'info');
+    
+    fetch('/agent/run/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken'),
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-rocket-takeoff"></i> Run Now';
+        
+        if (data.success) {
+            showAlert(`Agent completed! Found ${data.jobs_found || 0} jobs, applied to ${data.jobs_applied || 0}`, 'success');
+        } else {
+            showAlert(data.message || 'Agent run failed', 'danger');
+        }
+        updateAgentStatus();
+    })
+    .catch(error => {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-rocket-takeoff"></i> Run Now';
+        showAlert('Error running agent: ' + error, 'danger');
+    });
+}
+
+function updateAgentStatus() {
+    fetch('/agent/status/')
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const status = data.status;
+            const badge = document.getElementById('Agent-status-badge');
+            const startBtn = document.getElementById('btn-start-agent');
+            const stopBtn = document.getElementById('btn-stop-agent');
+            
+            // Update badge
+            if (badge) {
+                badge.textContent = status.status || 'idle';
+                badge.className = 'badge bg-' + 
+                    (status.status === 'idle' ? 'secondary' : 
+                     status.status === 'searching' || status.status === 'applying' ? 'info' : 
+                     status.status === 'paused' ? 'warning' : 
+                     status.status === 'error' ? 'danger' : 'success');
+            }
+            
+            // Update buttons
+            if (status.is_running) {
+                if (startBtn) startBtn.style.display = 'none';
+                if (stopBtn) stopBtn.style.display = 'inline-block';
+            } else {
+                if (startBtn) startBtn.style.display = 'inline-block';
+                if (stopBtn) stopBtn.style.display = 'none';
+            }
+        }
+    })
+    .catch(error => console.error('Error updating agent status:', error));
+}
+
+// Helper to get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Show alert message
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    const container = document.querySelector('.container');
+    if (container) {
+        container.insertBefore(alertDiv, container.firstChild);
+    }
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+
+// Update status on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateAgentStatus();
+});
+</script>
 {% endblock %}
