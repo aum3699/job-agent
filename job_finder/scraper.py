@@ -14,6 +14,7 @@ from django.db import IntegrityError
 from auto_apply.automation import LinkedInAutomation, PortalType
 from job_finder.models import JobListing
 from job_finder.ai_services import FakeJobDetector, JobAnalyzer, SkillMatcher
+from job_finder.ai_integration import JobAnalysisService
 from portal_mgr.models import JobPortal, PortalCredential
 
 logger = logging.getLogger(__name__)
@@ -445,6 +446,23 @@ class JobScraperService:
                 logger.info(f"Created new job: {job_listing.title} at {job_listing.company}")
             else:
                 logger.debug(f"Updated existing job: {job_listing.title}")
+            
+            # Run full AI analysis and save to JobAnalysis
+            try:
+                analysis_service = JobAnalysisService()
+                analysis = analysis_service.analyze_and_save(job_listing)
+                
+                # Update job listing with AI summary and match score if available
+                job_listing.ai_summary = analysis.ai_summary
+                if analysis.match_score:
+                    job_listing.match_score = analysis.match_score
+                if analysis.missing_critical_skills:
+                    job_listing.missing_skills = ', '.join(analysis.missing_critical_skills)
+                job_listing.save(update_fields=['ai_summary', 'match_score', 'missing_skills'])
+                
+                logger.debug(f"AI analysis completed for job: {job_listing.title}")
+            except Exception as e:
+                logger.error(f"Error in AI analysis for job {job_listing.title}: {e}")
             
             return job_listing
             

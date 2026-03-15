@@ -33,6 +33,7 @@ from profile_mgr.models import UserProfile, Skill, Education, WorkExperience
 from portal_mgr.models import PortalCredential, JobPortal
 from job_finder.models import JobListing
 from job_finder.ai_services import CoverLetterGenerator
+from job_finder.ai_integration import CoverLetterService
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +90,7 @@ class AutoApplyService:
         self.driver = None
         self.current_portal = None
         self.cover_letter_generator = CoverLetterGenerator()
+        self.cover_letter_service = CoverLetterService()
         
     def get_profile_data(self) -> UserProfileData:
         """Extract user's profile data for applications"""
