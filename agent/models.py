@@ -82,8 +82,8 @@ class AgentConfig(models.Model):
         default=True,
         help_text="Only apply during business hours (9 AM - 6 PM)"
     )
-    business_hours_start = models.TimeField(default=lambda: timezone.datetime.strptime('09:00', '%H:%M').time())
-    business_hours_end = models.TimeField(default=lambda: timezone.datetime.strptime('18:00', '%H:%M').time())
+    business_hours_start = models.TimeField(default='09:00')
+    business_hours_end = models.TimeField(default='18:00')
     
     # Statistics
     total_runs = models.PositiveIntegerField(default=0)

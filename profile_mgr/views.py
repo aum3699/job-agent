@@ -99,6 +99,24 @@ def dashboard(request):
     # Get recent jobs
     recent_jobs = JobListing.objects.filter(status='active')[:5]
     
+    # Get agent status
+    try:
+        from agent.agent import JobSearchAgent
+        agent = JobSearchAgent(request.user)
+        agent_status = agent.get_status()
+    except Exception as e:
+        logger.warning(f"Could not get agent status: {e}")
+        agent_status = {
+            'status': 'idle',
+            'is_enabled': False,
+            'total_runs': 0,
+            'total_applications': 0,
+            'current_streak': 0,
+            'applications_today': 0,
+            'keywords': '',
+            'schedule': 'manual'
+        }
+    
     context = {
         'profile': profile,
         'stats': stats,
@@ -106,6 +124,7 @@ def dashboard(request):
         'saved_jobs_count': saved_jobs_count,
         'recent_jobs': recent_jobs,
         'top_matching_jobs': top_matching_jobs,
+        'agent_status': agent_status,
     }
     
     return render(request, 'profile_mgr/dashboard.html', context)
