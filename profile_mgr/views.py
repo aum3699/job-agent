@@ -517,6 +517,42 @@ def connect_portal(request):
 
 
 @login_required
+def verify_otp(request):
+    """Verify OTP code for portal requiring 2FA"""
+    if request.method == 'POST':
+        credential_id = request.POST.get('credential_id')
+        otp_code = request.POST.get('otp_code')
+        
+        if not credential_id or not otp_code:
+            messages.error(request, "Missing credential or OTP code")
+            return redirect('portal_connections')
+        
+        try:
+            credential = PortalCredential.objects.get(
+                id=credential_id, 
+                user=request.user,
+                otp_pending=True
+            )
+            
+            from auto_apply.services import PortalVerifier
+            verifier = PortalVerifier()
+            result = verifier.apply_otp_verification(credential, otp_code)
+            
+            if result.status == VerificationStatus.VERIFIED:
+                messages.success(request, f"{credential.portal.name} verified successfully!")
+            else:
+                messages.error(request, f"OTP verification failed: {result.message}")
+                
+        except PortalCredential.DoesNotExist:
+            messages.error(request, "Credential not found or not pending OTP")
+        except Exception as e:
+            logger.error(f"OTP verification error: {e}")
+            messages.error(request, "OTP verification failed")
+    
+    return redirect('portal_connections')
+
+
+@login_required
 def disconnect_portal(request, credential_id):
     """Disconnect a job portal"""
     credential = get_object_or_404(

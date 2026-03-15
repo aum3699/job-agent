@@ -53,6 +53,7 @@ urlpatterns = [
     path('portals/', views.portal_connections, name='portal_connections'),
     path('portals/connect/', views.connect_portal, name='connect_portal'),
     path('portals/disconnect/<int:credential_id>/', views.disconnect_portal, name='disconnect_portal'),
+    path('portals/verify-otp/', views.verify_otp, name='verify_otp'),
     
     # Job Scanning
     path('jobs/scan/', views.scan_jobs, name='scan_jobs'),
